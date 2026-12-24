@@ -1,0 +1,1541 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>باقة ورد بالنقاط</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: #070409;
+    color: #fff7f0;
+    font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 78% 58% at 50% 40%, rgba(165, 18, 44, .26), transparent 64%),
+      linear-gradient(180deg, #050405 0%, #030303 55%, #000000 100%);
+  }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  canvas.dragging { cursor: grabbing; }
+  #nogl {
+    position: absolute; z-index: 5; left: 50%; top: 45%; transform: translate(-50%, -50%);
+    width: min(420px, calc(100vw - 40px)); text-align: center; line-height: 1.9;
+    font-size: 16px; color: rgba(255,240,232,.9); display: none;
+  }
+
+  .panel {
+    position: absolute;
+    z-index: 4;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    width: min(720px, calc(100vw - 24px));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 22px;
+    background: rgba(16, 5, 10, .62);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 18px 50px rgba(0,0,0,.55);
+  }
+  .palettes { display: flex; gap: 8px; }
+  button {
+    font-family: inherit;
+    min-height: 44px;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 999px;
+    background: rgba(255,255,255,.07);
+    color: #fff4ec;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 9px 18px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background .18s ease, border-color .18s ease, transform .12s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:hover { background: rgba(255,255,255,.14); }
+  button:active { transform: scale(.97); }
+  button:focus-visible { outline: 2px solid #ff7a93; outline-offset: 2px; }
+  button svg { width: 18px; height: 18px; flex: none; }
+  button.primary { background: #b31236; border-color: #ff5c7a; color: #fff; }
+  button.primary:hover { background: #cf1a42; }
+  .palettes button { min-height: 44px; padding: 8px 15px; font-size: 14.5px; }
+  .palettes button[aria-pressed="true"] { background: rgba(255, 92, 122, .24); border-color: #ff7a93; color: #ffd9e0; }
+  .dots { display: inline-flex; gap: 3px; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; display: block; border: 1px solid rgba(255,255,255,.35); }
+
+  @media (max-width: 760px) {
+    .panel { width: calc(100vw - 16px); bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); padding: 10px; border-radius: 18px; }
+    #replayBtn { flex: 1 1 100%; }
+    .palettes { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; }
+    .palettes button { padding: 7px 3px; font-size: 13px; gap: 4px; white-space: nowrap; }
+    .dots i { width: 8px; height: 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" role="img" aria-label="باقة ثلاثية الأبعاد تدور ببطء، فيها ورد جوري أحمر ملفوف وزنابق وردية وتوليب وقرنفل وجربيرا وبيوني وهيدرنجا وشقائق نعمان بألوان مشكّلة، مع لافندر وتوت وأوراق أوكالبتوس وورق أخضر بين الورد، والباقة ملفوفة بورق تغليف كريمي ووردي بأطراف مدببة، مربوطة بشريطة حمراء وعقدة، مرسومة بآلاف النقاط الملوّنة"></canvas>
+  <div id="nogl">المتصفح هذا ما يدعمش الرسومات ثلاثية الأبعاد، جرّب تفتح الصفحة من متصفح ثاني باش تشوف الباقة تدور.</div>
+
+  <div class="panel">
+    <button type="button" class="primary" id="replayBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+      عاود التجميع
+    </button>
+    <div class="palettes" role="group" aria-label="لون الباقة">
+      <button type="button" class="palette" data-palette="jouri" aria-pressed="true">
+        <span class="dots"><i style="background:#c2183f"></i><i style="background:#f76707"></i><i style="background:#ffd94d"></i><i style="background:#3b6fd4"></i></span>ملوّن
+      </button>
+      <button type="button" class="palette" data-palette="rose" aria-pressed="false">
+        <span class="dots"><i style="background:#c21847"></i><i style="background:#ff8fb8"></i><i style="background:#fff0f3"></i></span>وردي
+      </button>
+      <button type="button" class="palette" data-palette="mixed" aria-pressed="false">
+        <span class="dots"><i style="background:#e63950"></i><i style="background:#ffd166"></i><i style="background:#7b6fd6"></i></span>مشكّل
+      </button>
+      <button type="button" class="palette" data-palette="sunset" aria-pressed="false">
+        <span class="dots"><i style="background:#f76707"></i><i style="background:#e64980"></i><i style="background:#845ef7"></i></span>غروب
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- helpers ---------- */
+  var TAU = Math.PI * 2;
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; } // -1..1
+  function smooth(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+  function norm3(x, y, z) {
+    var l = Math.sqrt(x * x + y * y + z * z) || 1;
+    return [x / l, y / l, z / l];
+  }
+  function cross3(a, b) {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+
+  function hexRgb(h) {
+    return [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+  }
+  function mixRgb(c1, c2, t) {
+    return [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)];
+  }
+
+  /* ---------- palettes: [dark, main, light, highlight] per category ---------- */
+  function pal(obj) {
+    var out = {};
+    for (var k in obj) out[k] = obj[k].map(hexRgb);
+    return out;
+  }
+  var FIXED = {
+    leaf:   ["#0a2a14", "#14532a", "#2e7d3f", "#5da864"],
+    stem:   ["#0a2a14", "#14532a", "#2e7d3f", "#57b368"],
+    paper:  ["#6e3a4a", "#b76e82", "#d99aab", "#f6d7de"],
+    paperAlt:["#5e3a5e", "#a86aa8", "#d8a8d8", "#f7e0f7"],
+    ribbon: ["#7d838e", "#c3c8d1", "#eef0f4", "#ffffff"],
+    center: ["#4a1e08", "#9a4a12", "#d97a26", "#ffb25e"],
+    breath: ["#7a8a72", "#c2cfb2", "#eef3e2", "#ffffff"],
+    wing:   ["#10255e", "#2563eb", "#5aa2ff", "#bcd8ff"],
+    wingEdge:["#0a183f", "#1d4ed8", "#93c5fd", "#ffffff"],
+    body:   ["#05070f", "#10162b", "#2b3a5e", "#5a74a8"],
+    sparkWarm: ["#6e4a1c", "#c98f3a", "#ffd9a8", "#fff3d6"],
+    sparkCool: ["#1c3a6e", "#4a7ab8", "#a8c8f0", "#e6f2ff"],
+    jouri:     ["#260005", "#7a0a16", "#b80f22", "#ff7a6e"],
+    jouriLight:["#3d040c", "#9d1220", "#d81f30", "#ffb3ab"]
+  };
+  function withFixed(flowers, extra) {
+    var o = {}, k;
+    for (k in FIXED) o[k] = FIXED[k];
+    for (k in flowers) o[k] = flowers[k];
+    if (extra) for (k in extra) o[k] = extra[k];
+    return pal(o);
+  }
+  var PALETTES = {
+    jouri: withFixed({
+      jouri:     ["#260005", "#7a0a16", "#b80f22", "#ff7a6e"],
+      jouriLight:["#3d040c", "#9d1220", "#d81f30", "#ffb3ab"],
+      red:       ["#4a0505", "#c92a1f", "#f04e36", "#ffb3a3"],
+      pink:      ["#7a0f3d", "#d6336c", "#f78fb8", "#ffffff"],
+      magenta:   ["#4d0530", "#b5176e", "#e649a8", "#ffc2e0"],
+      coral:     ["#6e1a12", "#e0522d", "#ff8a66", "#ffd0bd"],
+      orange:    ["#6e2a04", "#f76707", "#ffa94d", "#ffe3c2"],
+      yellow:    ["#7a5204", "#f5b301", "#ffd94d", "#fff3b3"],
+      purple:    ["#33105e", "#7048c9", "#a685e8", "#ddd0ff"],
+      blue:      ["#0b1e5e", "#2456d6", "#5b8cff", "#c7dbff"],
+      white:     ["#9a8a7a", "#e9ded2", "#fff8f0", "#ffffff"],
+      cream:     ["#7a6248", "#c4a87e", "#e6d3ae", "#f7ecd4"]
+    }, {
+      paper:  ["#6e5a4a", "#cbb49a", "#ecdcC4", "#fff8ec"],
+      paperAlt:["#7a2440", "#c94f78", "#f28bb0", "#ffd9e6"],
+      ribbon: ["#4a0614", "#a4133c", "#e63950", "#ff8fa3"]
+    }),
+    red: withFixed({
+      red:     ["#3d0512", "#8f0f2e", "#d81b45", "#ff8fa3"],
+      pink:    ["#5e0a1e", "#b31236", "#e63950", "#fff0f3"],
+      magenta: ["#2e0714", "#6d0f2b", "#a4133c", "#e58aa5"],
+      coral:   ["#5e0d06", "#c1270f", "#f04e23", "#ffb59d"],
+      orange:  ["#6e1408", "#d63c14", "#f76b3a", "#ffc4a8"],
+      yellow:  ["#7a1a06", "#e85d1f", "#ff9a4d", "#ffd0a8"],
+      purple:  ["#2a0718", "#5e1230", "#93305a", "#d98cb0"],
+      blue:    ["#0d1b4c", "#2743a6", "#5b7fe0", "#c7dbff"],
+      white:   ["#a87a7a", "#f0d5d0", "#fff0ea", "#ffffff"],
+      cream:   ["#8a4a42", "#d99a8a", "#f5cdbd", "#fff0e6"]
+    }, {
+      paper:  ["#6e5a4a", "#cbb49a", "#ecdcC4", "#fff8ec"],
+      paperAlt:["#7a2440", "#c94f78", "#f28bb0", "#ffd9e6"],
+      ribbon: ["#4a0614", "#a4133c", "#e63950", "#ff8fa3"]
+    }),
+    mixed: withFixed({
+      red:     ["#4a0505", "#c92a1f", "#f04e36", "#ffb3a3"],
+      pink:    ["#7a0f3d", "#d6336c", "#f78fb8", "#ffffff"],
+      magenta: ["#4d0530", "#b5176e", "#e649a8", "#ffc2e0"],
+      coral:   ["#6e1a12", "#e0522d", "#ff8a66", "#ffd0bd"],
+      orange:  ["#6e2a04", "#f76707", "#ffa94d", "#ffe3c2"],
+      yellow:  ["#7a5204", "#f5b301", "#ffd94d", "#fff3b3"],
+      purple:  ["#33105e", "#7048c9", "#a685e8", "#ddd0ff"],
+      blue:    ["#0b1e5e", "#2456d6", "#5b8cff", "#c7dbff"],
+      white:   ["#9a8a7a", "#e9ded2", "#fff8f0", "#ffffff"],
+      cream:   ["#7a6248", "#c4a87e", "#e6d3ae", "#f7ecd4"]
+    }),
+    rose: withFixed({
+      red:     ["#4a0616", "#a4133c", "#e64980", "#ffb3c9"],
+      pink:    ["#7a1c44", "#e64980", "#ff9ec0", "#ffe0ec"],
+      magenta: ["#5e0f3a", "#c2185b", "#f27bb0", "#ffd1e3"],
+      coral:   ["#8e2450", "#f06595", "#ffb3c9", "#ffe9f1"],
+      orange:  ["#8a3a1a", "#f08a4b", "#ffb98a", "#ffe6d5"],
+      yellow:  ["#a8825c", "#e8c79a", "#fbe8c8", "#fff8ea"],
+      purple:  ["#4a1450", "#9c36b5", "#d18fe0", "#f3d9ff"],
+      blue:    ["#27306e", "#5f74d6", "#9db0f2", "#e0e7ff"],
+      white:   ["#b08a96", "#f3dfe6", "#fff5f8", "#ffffff"],
+      cream:   ["#b08a7a", "#f0d5c0", "#fdeede", "#fffaf2"]
+    }),
+    spring: withFixed({
+      red:     ["#a13a54", "#f28ba8", "#ffc9d6", "#fff0f3"],
+      pink:    ["#b85c8a", "#ffa8c5", "#ffd1e3", "#fff5f8"],
+      magenta: ["#8a4a9c", "#c99ae0", "#e6ccf5", "#fbf3ff"],
+      coral:   ["#b86a3a", "#ffb27a", "#ffd9b3", "#fff3e6"],
+      orange:  ["#b8842a", "#ffcf6e", "#ffe8b3", "#fffaf0"],
+      yellow:  ["#a88a1c", "#ffe066", "#fff3b3", "#ffffe6"],
+      purple:  ["#6a5aa8", "#b3a6e8", "#ddd6ff", "#f5f2ff"],
+      blue:    ["#4a7ab8", "#8fc3f0", "#c9e4ff", "#f2f9ff"],
+      white:   ["#a8b0a0", "#eef2e6", "#ffffff", "#ffffff"],
+      cream:   ["#b89a6a", "#f5e0b8", "#fdf0d5", "#fffdf5"]
+    }, { ribbon: ["#8a5a12", "#e8a812", "#ffd94d", "#fff3b3"] }),
+    sunset: withFixed({
+      red:     ["#5e0a2e", "#d6336c", "#f767a8", "#ffc2dd"],
+      pink:    ["#7a1450", "#e64980", "#ff9ec0", "#ffd6e8"],
+      magenta: ["#420a5e", "#9c36b5", "#d18fe0", "#f0d9ff"],
+      coral:   ["#7a2408", "#f76707", "#ffa25e", "#ffd8b3"],
+      orange:  ["#7a3a04", "#fd7e14", "#ffb25e", "#ffe3c2"],
+      yellow:  ["#8a4a04", "#f59f00", "#ffcf6e", "#ffedb3"],
+      purple:  ["#2a0a4a", "#6741d9", "#9775fa", "#d9ccff"],
+      blue:    ["#16265e", "#3b5bdb", "#748ffc", "#dbe4ff"],
+      white:   ["#a87a6a", "#f0d5c0", "#fdeede", "#fffaf2"],
+      cream:   ["#a86a3a", "#f0b878", "#ffd9a8", "#fff3e0"]
+    }, { ribbon: ["#4a0e5e", "#862e9c", "#c77dff", "#ecd9ff"] })
+  };
+
+  /* ---------- 3D point store ----------
+     World space: x right, y down (design 0..1000, stored centred on 500),
+     z toward the viewer. Every point carries a surface normal so the
+     shader can light it as the bouquet turns. */
+  var isSmall = Math.min(window.innerWidth, window.innerHeight) < 620;
+  var DENSITY = isSmall ? 0.38 : 0.62;
+  function countFor(n) { return Math.max(6, Math.round(n * DENSITY)); }
+
+  var phaseSeed = 0;
+  function newSet() {
+    return { pos: [], scat: [], nrm: [], misc: [], spec: [], cats: [], tones: [], count: 0 };
+  }
+  var main = newSet();
+
+  function add3(set, x, y, z, nx, ny, nz, cat, tone, size, delay, spec, scatterRad) {
+    var n = norm3(nx, ny, nz);
+    set.pos.push(x, y - 500, z);
+    var sr = scatterRad === undefined ? rnd(140, 380) : scatterRad;
+    if (sr > 0) {
+      var th = rnd(0, TAU), ph = Math.acos(rnd(-1, 1));
+      set.scat.push(
+        x + sr * Math.sin(ph) * Math.cos(th),
+        y - 500 + sr * Math.cos(ph) * 0.85,
+        z + sr * Math.sin(ph) * Math.sin(th));
+    } else {
+      set.scat.push(x, y - 500, z);
+    }
+    set.nrm.push(n[0], n[1], n[2]);
+    set.misc.push(size * rnd(0.8, 1.25), delay + Math.random() * 0.05,
+                  phaseSeed + rnd(0, 1.4), rnd(-0.75, 0.75));
+    set.spec.push(spec === undefined ? 0.1 : spec);
+    set.cats.push(cat);
+    set.tones.push(clamp(tone, 0, 1.15));
+    set.count++;
+  }
+
+  /* A local frame for one flower / leaf / bow: centre c, axes t (u), b (v), n (w). */
+  function basisFromNormal(c, nIn) {
+    var n = norm3(nIn[0], nIn[1], nIn[2]);
+    var t = cross3(n, [0, -1, 0]);
+    if (Math.abs(t[0]) + Math.abs(t[1]) + Math.abs(t[2]) < 0.05) t = [1, 0, 0];
+    t = norm3(t[0], t[1], t[2]);
+    var b = cross3(n, t);
+    return { c: c, t: t, b: b, n: n };
+  }
+  function basisFromDir(c, dir) { // v axis = extension direction (leaves)
+    var b = norm3(dir[0], dir[1], dir[2]);
+    var t = cross3(b, [0, -1, 0]);
+    if (Math.abs(t[0]) + Math.abs(t[1]) + Math.abs(t[2]) < 0.05) t = [1, 0, 0];
+    t = norm3(t[0], t[1], t[2]);
+    var n = cross3(t, b);
+    return { c: c, t: t, b: b, n: n };
+  }
+  function addLocal(basis, u, v, w, nu, nv, nw, cat, tone, size, delay, spec) {
+    add3(main,
+      basis.c[0] + basis.t[0] * u + basis.b[0] * v + basis.n[0] * w,
+      basis.c[1] + basis.t[1] * u + basis.b[1] * v + basis.n[1] * w,
+      basis.c[2] + basis.t[2] * u + basis.b[2] * v + basis.n[2] * w,
+      basis.t[0] * nu + basis.b[0] * nv + basis.n[0] * nw,
+      basis.t[1] * nu + basis.b[1] * nv + basis.n[1] * nw,
+      basis.t[2] * nu + basis.b[2] * nv + basis.n[2] * nw,
+      cat, tone, size, delay, spec);
+  }
+
+  /* One curved petal surface in a flower's local frame.
+     s runs base..tip, uu runs across (-1..1); wFunc gives the height
+     out of the flower's face, so petals cup, bulge and curl back. */
+  function petal3(basis, angle, len, wid, baseR, wFunc, toneFunc, n, cat, delay, size, spec, profileFn, twist) {
+    for (var i = 0; i < n; i++) {
+      var s = Math.pow(Math.random(), 0.88);
+      // twist rolls the petal around the flower's heart as it grows
+      // outward, so the petals wrap over each other like a rolled rose
+      var angS = angle + (twist || 0) * s;
+      var dx = Math.cos(angS), dy = Math.sin(angS), px = -dy, py = dx;
+      var uu = clamp(gauss() * 1.25, -1, 1);
+      var profile = profileFn ? profileFn(s)
+        : Math.pow(Math.sin(Math.PI * Math.pow(s, 0.68)), 0.8);
+      var off = uu * wid * 0.5 * profile;
+      var along = baseR + s * len;
+      var w = wFunc(s, uu);
+      var sHi = Math.min(s + 0.02, 1), sLo = Math.max(s - 0.02, 0);
+      var dwds = (wFunc(sHi, uu) - wFunc(sLo, uu)) / Math.max(sHi - sLo, 0.001);
+      var uHi = clamp(uu + 0.05, -1, 1), uLo = clamp(uu - 0.05, -1, 1);
+      var dwdo = (wFunc(s, uHi) - wFunc(s, uLo)) /
+                 Math.max((uHi - uLo) * wid * 0.5 * profile, 0.001);
+      addLocal(basis,
+        dx * along + px * off, dy * along + py * off, w,
+        dy * len * dwdo - dwds * py,
+        dwds * px - dx * len * dwdo,
+        len,
+        cat, toneFunc(s, uu, w), size, delay, spec);
+    }
+  }
+
+  /* ---------- flowers ---------- */
+
+  // Stargazer lily like the video: six recurved tepals, deep-pink centre
+  // stripe, white rims, dark speckles, stamens with orange anthers.
+  function lily(c, normal, r, cat, delay, rot) {
+    phaseSeed += 1.2;
+    var basis = basisFromNormal(c, normal);
+    for (var k = 0; k < 6; k++) {
+      (function (k) {
+        var ang = rot + k * Math.PI / 3 + rnd(-0.05, 0.05);
+        var len = r * (k % 2 ? 0.92 : 1.05);
+        var wid = r * 0.63;
+        var wFunc = function (s, uu) {
+          return r * (0.30 * Math.sin(Math.min(s * 1.12, 1) * Math.PI * 0.60)
+                      - 0.66 * Math.pow(s, 4.2))
+               + (1 - Math.abs(uu)) * r * 0.045 - Math.abs(uu) * r * 0.02
+               + Math.sin(s * 13 + k * 2.3) * r * 0.028 * Math.pow(Math.abs(uu), 2.5) * s;
+        };
+        var toneFunc = function (s, uu, w) {
+          var e = Math.abs(uu), tone;
+          if (e > 0.7) tone = 1.1;                        // white rim
+          else if (e < 0.3) tone = 0.2 + s * 0.24;        // deep-pink centre stripe
+          else tone = 0.56 + e * 0.34 + s * 0.12;
+          if (s < 0.22) tone += (0.22 - s) * 1.5;         // pale throat
+          if (e < 0.38 && s > 0.18 && s < 0.8 && Math.random() < 0.16) tone = 0.03; // speckles
+          return tone + w / r * 0.16 + gauss() * 0.03;
+        };
+        var profileFn = function (s) {
+          return Math.pow(Math.sin(Math.PI * Math.pow(s, 0.62)), 0.75);
+        };
+        petal3(basis, ang, len, wid, r * 0.04, wFunc, toneFunc,
+               countFor(r * 8.8), cat, delay, 3.7, 0.22, profileFn);
+        // white rim line on both edges + dark midrib, sitting on the surface
+        var dx = Math.cos(ang), dy = Math.sin(ang), px = -dy, py = dx;
+        var mN = countFor(r * 1.2);
+        for (var m = 0; m < mN; m++) {
+          var s = m / mN;
+          var prof = profileFn(s);
+          var side = m % 2 ? 1 : -1;
+          var off = side * wid * 0.5 * prof;
+          var along = r * 0.04 + s * len;
+          addLocal(basis, dx * along + px * off, dy * along + py * off, wFunc(s, side) + 1.4,
+                   px * side * 0.5, py * side * 0.5, 1, cat, 1.13, 2.9, delay + 0.02, 0.22);
+          addLocal(basis, dx * along + gauss() * 1.2, dy * along + gauss() * 1.2, wFunc(s, 0) + 1.2,
+                   0, 0, 1, cat, 0.15, 2.4, delay + 0.02, 0.1);
+        }
+      })(k);
+    }
+    // pale green-white heart, domed toward the viewer
+    var heartN = countFor(r * 1.6);
+    for (var h = 0; h < heartN; h++) {
+      var thH = rnd(0, TAU), radH = r * 0.17 * Math.sqrt(Math.random());
+      addLocal(basis, Math.cos(thH) * radH, Math.sin(thH) * radH,
+               r * 0.07 * (1 - radH / (r * 0.2)), Math.cos(thH) * 0.4, Math.sin(thH) * 0.4, 1,
+               "breath", rnd(0.45, 0.95), 3.1, delay + 0.04, 0.15);
+    }
+    // six stamens arching out of the throat, orange-brown anthers
+    for (var st = 0; st < 6; st++) {
+      var sang = rot + st * Math.PI / 3 + 0.52;
+      var sdx = Math.cos(sang), sdy = Math.sin(sang);
+      var filN = countFor(r * 0.45);
+      var ex = 0, ey = 0, ew = 0;
+      for (var f = 0; f < filN; f++) {
+        var t = f / filN;
+        var radial = r * (0.06 + 0.52 * t);
+        var w = r * (0.03 + 0.52 * t - 0.3 * t * t);
+        ex = sdx * radial; ey = sdy * radial + r * 0.13 * t * t; ew = w; // tips droop
+        addLocal(basis, ex + gauss() * 1.3, ey + gauss() * 1.3, ew,
+                 0, 0, 1, "breath", 0.78, 2.5, delay + 0.06, 0.1);
+      }
+      var anthN = countFor(r * 0.55);
+      for (var a = 0; a < anthN; a++) {
+        var sa = rnd(-1, 1);
+        addLocal(basis,
+                 ex - sdy * sa * r * 0.085 + gauss() * 2.4,
+                 ey + sdx * sa * r * 0.085 + gauss() * 2.4,
+                 ew + gauss() * 2.4,
+                 0, 0, 1, "center", rnd(0.35, 0.85), 3.2, delay + 0.07, 0.05);
+      }
+    }
+    // central pistil reaching further out, pale pink tip
+    var pistN = countFor(r * 0.55);
+    for (var p = 0; p < pistN; p++) {
+      var tp = p / pistN;
+      addLocal(basis, tp * r * 0.14 + gauss() * 1.4, tp * r * 0.1 + gauss() * 1.4,
+               r * 0.55 * tp, 0, 0, 1, "breath", 0.85, 2.7, delay + 0.06, 0.1);
+    }
+    for (var pt = 0; pt < countFor(18); pt++) {
+      addLocal(basis, r * 0.14 + gauss() * 3.6, r * 0.1 + gauss() * 3.6, r * 0.56 + gauss() * 3,
+               0, 0, 1, "pink", 0.55, 3.2, delay + 0.07, 0.15);
+    }
+  }
+
+  // Rolled jouri rose: four rings of petals twisted around each
+  // other into a tight roll, edges curling up and inward, a tall
+  // spiralled heart, green sepals peeking out under the head.
+  function rose(c, normal, r, cat, delay) {
+    phaseSeed += 1.3;
+    var basis = basisFromNormal(c, normal);
+    var ph = rnd(0, TAU);
+    // green sepals peeking out under the head, like the photo
+    for (var sp = 0; sp < 5; sp++) {
+      (function (sp) {
+        var sang = ph + sp * TAU / 5 + 0.4;
+        petal3(basis, sang, r * 0.44, r * 0.22, r * 0.50,
+          function (s, uu) { return -r * (0.14 + 0.30 * s) + uu * uu * r * 0.05; },
+          function (s, uu) { return 0.34 + 0.5 * s - 0.2 * Math.abs(uu); },
+          countFor(r * 0.85), "leaf", delay, 3.4, 0.12,
+          function (s) { return Math.sin(Math.PI * Math.pow(s, 0.8)); });
+      })(sp);
+    }
+    // rolled tight: petals start near the heart, cup high, their
+    // side edges curl up and the whole petal twists around the
+    // centre, so each head reads as a roll, not an open saucer
+    var rings = [
+      { petals: 9, baseR: 0.34, len: 0.56, wid: 0.62, cup: 0.38, curl: 0.30, edge: 0.24,
+        tone0: 0.04, tone1: 0.66, n: 4.4, off: 0, twist: 0.36 },
+      { petals: 8, baseR: 0.20, len: 0.50, wid: 0.56, cup: 0.62, curl: 0.10, edge: 0.18,
+        tone0: 0.14, tone1: 0.84, n: 3.8, off: 0.39, twist: 0.46 },
+      { petals: 7, baseR: 0.09, len: 0.42, wid: 0.48, cup: 0.82, curl: 0.03, edge: 0.13,
+        tone0: 0.24, tone1: 0.96, n: 3.1, off: 0.78, twist: 0.56 },
+      { petals: 5, baseR: 0.02, len: 0.33, wid: 0.38, cup: 0.98, curl: 0.0, edge: 0.08,
+        tone0: 0.34, tone1: 1.04, n: 2.4, off: 1.17, twist: 0.66 }
+    ];
+    rings.forEach(function (ring) {
+      for (var p = 0; p < ring.petals; p++) {
+        (function (ring, p) {
+          var ang = ph + ring.off + (p / ring.petals) * TAU + rnd(-0.06, 0.06);
+          var wFunc = function (s, uu) {
+            return r * (ring.cup * Math.sin(s * Math.PI * 0.58)
+                        - ring.curl * Math.pow(s, 3.5)
+                        + ring.edge * uu * uu);
+          };
+          var toneFunc = function (s, uu, w) {
+            var tone = lerp(ring.tone0, ring.tone1, s)
+                     - 0.34 * Math.pow(Math.abs(uu), 3)      // deep crease between petals
+                     + w / r * 0.14 + gauss() * 0.03;
+            if (s > 0.9) tone += (s - 0.9) * 1.4;            // bright petal rim
+            return tone;
+          };
+          petal3(basis, ang, r * ring.len, r * ring.wid, r * ring.baseR,
+                 wFunc, toneFunc, countFor(r * ring.n), cat, delay, 3.6, 0.18,
+                 function (s) { return Math.pow(Math.sin(Math.PI * (0.10 + 0.78 * s)), 0.75); },
+                 ring.twist);
+        })(ring, p);
+      }
+    });
+    // spiral bud dome in the middle
+    var domeN = countFor(r * r * 0.09);
+    for (var i = 0; i < domeN; i++) {
+      var th = rnd(0, TAU);
+      var rad = r * 0.30 * Math.sqrt(Math.random());
+      var w = r * 0.88 * Math.sqrt(Math.max(0, 1 - Math.pow(rad / (r * 0.38), 2)));
+      var spiral = 0.5 + 0.5 * Math.sin(3 * th + (rad / r) * 26 - ph);
+      var tone = 0.18 + 0.48 * (rad / r) + (spiral - 0.5) * 0.7 + w / r * 0.18;
+      if (spiral < 0.16) tone = 0.03;
+      addLocal(basis, Math.cos(th) * rad, Math.sin(th) * rad, w,
+               Math.cos(th) * 0.7, Math.sin(th) * 0.7, 1,
+               cat, tone, 3.4, delay + 0.05, 0.18);
+    }
+    // crisp spiral seam with a bright ridge beside it
+    var seamN = countFor(r * 3);
+    for (var j = 0; j < seamN; j++) {
+      var ss = j / seamN;
+      var sth = ph + ss * TAU * 4.2;
+      var srad = r * (0.02 + 0.26 * ss);
+      var sw = r * 0.88 * Math.sqrt(Math.max(0, 1 - Math.pow(srad / (r * 0.38), 2))) + 1.3;
+      addLocal(basis, Math.cos(sth) * srad, Math.sin(sth) * srad, sw,
+               0, 0, 1, cat, 0.03, 2.6, delay + 0.06, 0.1);
+      addLocal(basis, Math.cos(sth + 0.3) * srad * 0.94, Math.sin(sth + 0.3) * srad * 0.94, sw,
+               0, 0, 1, cat, 1.05, 2.4, delay + 0.06, 0.2);
+    }
+  }
+
+  // Tulip: six upright outer petals and three inner ones forming a cup,
+  // dark throat inside, tips flaring slightly back.
+  function tulip(c, normal, r, cat, delay, rot) {
+    phaseSeed += 1.1;
+    var basis = basisFromNormal(c, normal);
+    var layers = [
+      { petals: 6, len: 0.78, wid: 0.66, baseR: 0.10, lift: 0.92, flare: 0.30,
+        tone0: 0.16, tone1: 0.92, n: 5.4, off: 0 },
+      { petals: 3, len: 0.58, wid: 0.52, baseR: 0.04, lift: 1.02, flare: 0.10,
+        tone0: 0.28, tone1: 1.00, n: 4.0, off: 0.52 }
+    ];
+    layers.forEach(function (layer) {
+      for (var p = 0; p < layer.petals; p++) {
+        (function (layer, p) {
+          var ang = rot + layer.off + (p / layer.petals) * TAU + rnd(-0.04, 0.04);
+          var wFunc = function (s, uu) {
+            var tip = Math.max(0, s - 0.72) / 0.28;
+            return r * (layer.lift * Math.pow(s, 1.35) - layer.flare * tip * tip * 0.35
+                        + (1 - Math.abs(uu)) * 0.05 * s - uu * uu * 0.06);
+          };
+          var toneFunc = function (s, uu) {
+            return lerp(layer.tone0, layer.tone1, s)
+                 - 0.20 * Math.exp(-Math.pow(uu / 0.28, 2))   // darker centre stripe
+                 + 0.14 * Math.pow(Math.abs(uu), 3)           // pale petal edges
+                 + gauss() * 0.03;
+          };
+          petal3(basis, ang, r * layer.len, r * layer.wid, r * layer.baseR,
+                 wFunc, toneFunc, countFor(r * layer.n), cat, delay, 3.6, 0.2,
+                 function (s) { return Math.pow(Math.sin(Math.PI * Math.pow(s, 0.78)), 0.85); });
+        })(layer, p);
+      }
+    });
+    // dark cup interior with a ring of stamens
+    var cupN = countFor(r * 1.3);
+    for (var i = 0; i < cupN; i++) {
+      var th = rnd(0, TAU), rad = r * 0.2 * Math.sqrt(Math.random());
+      addLocal(basis, Math.cos(th) * rad, Math.sin(th) * rad,
+               r * (0.5 + 0.2 * (1 - rad / (r * 0.24))),
+               Math.cos(th) * 0.4, Math.sin(th) * 0.4, 1,
+               cat, rnd(0.05, 0.28), 3.2, delay + 0.05, 0.08);
+    }
+    for (var st = 0; st < 6; st++) {
+      var sang = rot + st * Math.PI / 3 + 0.3;
+      var anthN = countFor(r * 0.22);
+      for (var a = 0; a < anthN; a++) {
+        addLocal(basis, Math.cos(sang) * r * 0.13 + gauss() * 3,
+                 Math.sin(sang) * r * 0.13 + gauss() * 3, r * 0.72 + gauss() * 3,
+                 0, 0, 1, "center", rnd(0.3, 0.8), 3.0, delay + 0.06, 0.05);
+      }
+    }
+  }
+
+  // Gerbera daisy: two flat rings of thin ray petals around a domed,
+  // dark-centred disc with a golden ring.
+  function gerbera(c, normal, r, cat, delay, rot) {
+    phaseSeed += 1.0;
+    var basis = basisFromNormal(c, normal);
+    var layers = [
+      { petals: 21, len: 0.88, wid: 0.19, baseR: 0.16, droop: -0.12, n: 1.25, off: 0 },
+      { petals: 15, len: 0.68, wid: 0.17, baseR: 0.13, droop: 0.05, n: 0.95, off: 0.21 }
+    ];
+    layers.forEach(function (layer) {
+      for (var p = 0; p < layer.petals; p++) {
+        (function (layer, p) {
+          var ang = rot + layer.off + (p / layer.petals) * TAU + rnd(-0.03, 0.03);
+          var wFunc = function (s, uu) {
+            return r * (0.10 * Math.sin(s * Math.PI) + layer.droop * s * s + uu * uu * 0.03);
+          };
+          var toneFunc = function (s, uu) {
+            return 0.22 + 0.68 * s + (1 - Math.abs(uu)) * 0.12 + gauss() * 0.03;
+          };
+          petal3(basis, ang, r * layer.len, r * layer.wid, r * layer.baseR,
+                 wFunc, toneFunc, countFor(r * layer.n), cat, delay, 3.4, 0.16,
+                 function (s) { return Math.pow(Math.sin(Math.PI * (0.12 + 0.76 * s)), 0.55); });
+        })(layer, p);
+      }
+    });
+    var discN = countFor(r * 2.8);
+    for (var i = 0; i < discN; i++) {
+      var th = rnd(0, TAU), rad = r * 0.24 * Math.sqrt(Math.random());
+      var w = r * (0.04 + 0.15 * (1 - Math.pow(rad / (r * 0.26), 2)));
+      addLocal(basis, Math.cos(th) * rad, Math.sin(th) * rad, w,
+               Math.cos(th) * 0.5, Math.sin(th) * 0.5, 1,
+               "center", 0.12 + 0.55 * (rad / r) + gauss() * 0.06, 3.1, delay + 0.05, 0.08);
+    }
+    var ringN = countFor(r * 0.9);
+    for (var j = 0; j < ringN; j++) {
+      var rth = rnd(0, TAU);
+      addLocal(basis, Math.cos(rth) * r * 0.18 + gauss() * 2.2,
+               Math.sin(rth) * r * 0.18 + gauss() * 2.2, r * 0.15 + gauss() * 2,
+               0, 0, 1, "yellow", rnd(0.65, 0.95), 2.9, delay + 0.06, 0.1);
+    }
+  }
+
+  // Carnation: three rings of fan petals with heavily ruffled,
+  // pale-frilled edges around a wavy dome.
+  function carnation(c, normal, r, cat, delay, rot) {
+    phaseSeed += 1.2;
+    var basis = basisFromNormal(c, normal);
+    var rings = [
+      { petals: 9, baseR: 0.30, len: 0.58, wid: 0.52, cup: 0.30, ruffle: 0.16,
+        tone0: 0.20, tone1: 0.92, n: 2.9, off: 0 },
+      { petals: 8, baseR: 0.16, len: 0.50, wid: 0.46, cup: 0.44, ruffle: 0.18,
+        tone0: 0.32, tone1: 1.00, n: 2.5, off: 0.39 },
+      { petals: 6, baseR: 0.04, len: 0.38, wid: 0.38, cup: 0.54, ruffle: 0.15,
+        tone0: 0.42, tone1: 1.04, n: 2.0, off: 0.78 }
+    ];
+    rings.forEach(function (ring) {
+      for (var p = 0; p < ring.petals; p++) {
+        (function (ring, p) {
+          var ang = rot + ring.off + (p / ring.petals) * TAU + rnd(-0.05, 0.05);
+          var wFunc = function (s, uu) {
+            return r * (ring.cup * Math.sin(s * Math.PI * 0.6) - 0.18 * Math.pow(s, 3)
+                        + ring.ruffle * Math.sin(uu * 7 + p * 2.1 + s * 9) * s * s
+                        + uu * uu * 0.05);
+          };
+          var toneFunc = function (s, uu) {
+            var tone = lerp(ring.tone0, ring.tone1, s)
+                     + 0.20 * Math.sin(uu * 7 + p * 2.1 + s * 9) * s + gauss() * 0.03;
+            if (s > 0.86) tone += (s - 0.86) * 2.0;   // pale frilled edge
+            return tone;
+          };
+          petal3(basis, ang, r * ring.len, r * ring.wid, r * ring.baseR,
+                 wFunc, toneFunc, countFor(r * ring.n), cat, delay, 3.5, 0.16,
+                 function (s) { return Math.pow(Math.sin(Math.PI * (0.08 + 0.62 * s)), 0.8); });
+        })(ring, p);
+      }
+    });
+    var domeN = countFor(r * r * 0.085);
+    for (var i = 0; i < domeN; i++) {
+      var th = rnd(0, TAU), rad = r * 0.3 * Math.sqrt(Math.random());
+      var w = r * 0.52 * Math.sqrt(Math.max(0, 1 - Math.pow(rad / (r * 0.38), 2)))
+            + Math.sin(th * 9 + rad * 0.35) * r * 0.05;
+      addLocal(basis, Math.cos(th) * rad, Math.sin(th) * rad, w,
+               Math.cos(th) * 0.6, Math.sin(th) * 0.6, 1,
+               cat, 0.3 + 0.5 * (rad / r) + 0.22 * Math.sin(th * 9 + rad * 0.35),
+               3.3, delay + 0.05, 0.16);
+    }
+  }
+
+  // Peony: big soft ruffled petals in three open rings around a
+  // golden crown of stamens — fuller and looser than the jouri.
+  function peony(c, normal, r, cat, delay, rot) {
+    phaseSeed += 1.25;
+    var basis = basisFromNormal(c, normal);
+    for (var sp = 0; sp < 5; sp++) {
+      (function (sp) {
+        petal3(basis, rot + sp * TAU / 5 + 0.4, r * 0.40, r * 0.22, r * 0.48,
+          function (s, uu) { return -r * (0.12 + 0.28 * s) + uu * uu * r * 0.05; },
+          function (s, uu) { return 0.34 + 0.5 * s - 0.2 * Math.abs(uu); },
+          countFor(r * 0.8), "leaf", delay, 3.4, 0.12,
+          function (s) { return Math.sin(Math.PI * Math.pow(s, 0.8)); });
+      })(sp);
+    }
+    var rings = [
+      { petals: 10, baseR: 0.36, len: 0.60, wid: 0.68, cup: 0.30, ruffle: 0.10,
+        tone0: 0.10, tone1: 0.88, n: 3.7, off: 0 },
+      { petals: 9, baseR: 0.20, len: 0.52, wid: 0.60, cup: 0.50, ruffle: 0.12,
+        tone0: 0.22, tone1: 0.98, n: 3.1, off: 0.35 },
+      { petals: 7, baseR: 0.08, len: 0.42, wid: 0.48, cup: 0.66, ruffle: 0.10,
+        tone0: 0.34, tone1: 1.04, n: 2.5, off: 0.7 }
+    ];
+    rings.forEach(function (ring) {
+      for (var p = 0; p < ring.petals; p++) {
+        (function (ring, p) {
+          var ang = rot + ring.off + (p / ring.petals) * TAU + rnd(-0.05, 0.05);
+          var wFunc = function (s, uu) {
+            return r * (ring.cup * Math.sin(s * Math.PI * 0.58)
+                        - 0.24 * Math.pow(s, 3.5) + 0.16 * uu * uu
+                        + ring.ruffle * Math.sin(uu * 6 + p * 2.4 + s * 8) * s * s);
+          };
+          var toneFunc = function (s, uu, w) {
+            var tone = lerp(ring.tone0, ring.tone1, s)
+                     - 0.26 * Math.pow(Math.abs(uu), 3)
+                     + 0.14 * Math.sin(uu * 6 + p * 2.4 + s * 8) * s
+                     + w / r * 0.12 + gauss() * 0.03;
+            if (s > 0.88) tone += (s - 0.88) * 1.6;   // pale frilled rim
+            return tone;
+          };
+          petal3(basis, ang, r * ring.len, r * ring.wid, r * ring.baseR,
+                 wFunc, toneFunc, countFor(r * ring.n), cat, delay, 3.6, 0.18,
+                 function (s) { return Math.pow(Math.sin(Math.PI * (0.08 + 0.74 * s)), 0.75); },
+                 0.18);
+        })(ring, p);
+      }
+    });
+    // golden stamen crown in the middle
+    var crownN = countFor(r * 2.0);
+    for (var i = 0; i < crownN; i++) {
+      var th = rnd(0, TAU), rad = r * 0.21 * Math.sqrt(Math.random());
+      var w = r * (0.52 + 0.22 * (1 - rad / (r * 0.24))) + gauss() * 3;
+      addLocal(basis, Math.cos(th) * rad, Math.sin(th) * rad, w,
+               Math.cos(th) * 0.5, Math.sin(th) * 0.5, 1,
+               Math.random() < 0.72 ? "yellow" : "center",
+               rnd(0.5, 0.98), 3.0, delay + 0.05, 0.1);
+    }
+  }
+
+  // Hydrangea: a domed cluster of many tiny four-petal florets,
+  // each with a pale eye — a completely different texture.
+  function hydrangea(c, normal, r, cat, delay, rot) {
+    phaseSeed += 1.05;
+    var basis = basisFromNormal(c, normal);
+    for (var sp = 0; sp < 6; sp++) {
+      (function (sp) {
+        petal3(basis, rot + sp * TAU / 6 + 0.3, r * 0.34, r * 0.24, r * 0.62,
+          function (s, uu) { return -r * (0.10 + 0.26 * s) + uu * uu * r * 0.05; },
+          function (s, uu) { return 0.32 + 0.5 * s - 0.2 * Math.abs(uu); },
+          countFor(r * 0.75), "leaf", delay, 3.4, 0.12,
+          function (s) { return Math.sin(Math.PI * Math.pow(s, 0.8)); });
+      })(sp);
+    }
+    // shadowed dome under the florets so no gaps show through
+    var underN = countFor(r * 3.4);
+    for (var u = 0; u < underN; u++) {
+      var uth = rnd(0, TAU), urad = r * 0.88 * Math.sqrt(Math.random());
+      var uw = r * 0.34 * Math.sqrt(Math.max(0, 1 - Math.pow(urad / (r * 0.98), 2))) - r * 0.05;
+      addLocal(basis, Math.cos(uth) * urad, Math.sin(uth) * urad, uw,
+               Math.cos(uth) * 0.6, Math.sin(uth) * 0.6, 1,
+               cat, 0.08 + 0.20 * (urad / r), 3.7, delay, 0.06);
+    }
+    var florets = isSmall ? 38 : 54;
+    for (var f = 0; f < florets; f++) {
+      var th = rnd(0, TAU), rad = r * 0.80 * Math.sqrt(Math.random());
+      var cx = Math.cos(th) * rad, cy = Math.sin(th) * rad;
+      var cw = r * 0.46 * Math.sqrt(Math.max(0, 1 - Math.pow(rad / (r * 0.95), 2))) + r * 0.05;
+      var fr = r * rnd(0.135, 0.185);
+      var frot = rnd(0, TAU);
+      var shade = rnd(-0.13, 0.16);
+      var pale = Math.random() < 0.15;
+      for (var k = 0; k < 4; k++) {
+        var ang = frot + k * Math.PI / 2;
+        var dx = Math.cos(ang), dy = Math.sin(ang);
+        for (var j = 0; j < 8; j++) {
+          var t = (j + Math.random()) / 8;
+          var d = fr * (0.16 + 0.84 * t);
+          var off = gauss() * fr * 0.36 * Math.sin(t * Math.PI);
+          addLocal(basis,
+                   cx + dx * d - dy * off, cy + dy * d + dx * off,
+                   cw + Math.sin(t * Math.PI) * fr * 0.40 - t * t * fr * 0.14,
+                   dx * 0.35 + cx / r * 0.4, dy * 0.35 + cy / r * 0.4, 1,
+                   cat, pale ? rnd(0.9, 1.08) : 0.34 + 0.54 * t + shade,
+                   3.35, delay + 0.03, 0.14);
+        }
+      }
+      addLocal(basis, cx, cy, cw + fr * 0.24, cx / r * 0.4, cy / r * 0.4, 1,
+               "breath", 1.02, 2.7, delay + 0.05, 0.12);
+      addLocal(basis, cx + gauss() * 2, cy + gauss() * 2, cw + fr * 0.3, 0, 0, 1,
+               "breath", 0.95, 2.4, delay + 0.05, 0.12);
+    }
+  }
+
+  // Anemone: broad flat veined petals around a dark velvet centre
+  // ringed with stamens — bold and simple next to the rolled roses.
+  function anemone(c, normal, r, cat, delay, rot) {
+    phaseSeed += 1.0;
+    var basis = basisFromNormal(c, normal);
+    for (var sp = 0; sp < 5; sp++) {
+      (function (sp) {
+        petal3(basis, rot + sp * TAU / 5 + 0.5, r * 0.38, r * 0.22, r * 0.52,
+          function (s, uu) { return -r * (0.10 + 0.24 * s) + uu * uu * r * 0.05; },
+          function (s, uu) { return 0.34 + 0.48 * s - 0.2 * Math.abs(uu); },
+          countFor(r * 0.75), "leaf", delay, 3.4, 0.12,
+          function (s) { return Math.sin(Math.PI * Math.pow(s, 0.8)); });
+      })(sp);
+    }
+    for (var p = 0; p < 8; p++) {
+      (function (p) {
+        var ang = rot + (p / 8) * TAU + rnd(-0.04, 0.04);
+        var wFunc = function (s, uu) {
+          return r * (0.20 * Math.sin(s * Math.PI) - 0.12 * s * s + 0.09 * uu * uu);
+        };
+        var toneFunc = function (s, uu) {
+          return 0.24 + 0.66 * s
+               - 0.18 * Math.exp(-Math.pow(uu / 0.3, 2))
+               + 0.09 * Math.sin(uu * 10 + p) * s + gauss() * 0.03;
+        };
+        petal3(basis, ang, r * 0.80, r * 0.62, r * 0.14,
+               wFunc, toneFunc, countFor(r * 4.1), cat, delay, 3.6, 0.16,
+               function (s) { return Math.pow(Math.sin(Math.PI * (0.06 + 0.82 * s)), 0.7); },
+               0.08);
+      })(p);
+    }
+    var domeN = countFor(r * 2.0);
+    for (var i = 0; i < domeN; i++) {
+      var th = rnd(0, TAU), rad = r * 0.20 * Math.sqrt(Math.random());
+      addLocal(basis, Math.cos(th) * rad, Math.sin(th) * rad,
+               r * (0.14 + 0.15 * (1 - rad / (r * 0.23))) + gauss() * 2,
+               Math.cos(th) * 0.5, Math.sin(th) * 0.5, 1,
+               "body", rnd(0.08, 0.45), 3.2, delay + 0.05, 0.08);
+    }
+    for (var st = 0; st < 30; st++) {
+      var sang = rot + (st / 30) * TAU + rnd(-0.06, 0.06);
+      var sx = Math.cos(sang) * r * 0.245, sy = Math.sin(sang) * r * 0.245;
+      addLocal(basis, sx, sy, r * 0.20 + gauss() * 2.5, 0, 0, 1,
+               "center", rnd(0.45, 0.9), 2.8, delay + 0.06, 0.08);
+      if (st % 2 === 0) {
+        addLocal(basis, sx * 1.04, sy * 1.04, r * 0.26 + gauss() * 2, 0, 0, 1,
+                 "breath", 0.95, 2.4, delay + 0.06, 0.1);
+      }
+    }
+  }
+
+  // Lavender sprig: a slim stem with purple buds spiralling up it,
+  // poking up between the flower heads for height.
+  function lavender(c, dir, len, delay) {
+    phaseSeed += 0.55;
+    var basis = basisFromDir(c, dir);
+    var stemN = countFor(48);
+    for (var i = 0; i < stemN; i++) {
+      var s = i / stemN;
+      addLocal(basis, gauss() * 1.6, s * len, gauss() * 1.6,
+               0, 0, 1, "stem", 0.5, 2.4, delay, 0.05);
+    }
+    var steps = 25;
+    for (var b = 0; b < steps; b++) {
+      var bs = 0.40 + 0.60 * b / (steps - 1);
+      var budR = 15.5 * (1 - (bs - 0.40) * 0.82);
+      var bang = b * 2.4;
+      var bcx = Math.cos(bang) * budR * 0.42;
+      var bcw = Math.sin(bang) * budR * 0.42;
+      var bn = countFor(16);
+      for (var j = 0; j < bn; j++) {
+        var th = rnd(0, TAU), ph = Math.acos(rnd(-1, 1));
+        var rr = Math.cbrt(Math.random());
+        var u = bcx + Math.sin(ph) * Math.cos(th) * budR * 0.62 * rr;
+        var v = bs * len + Math.cos(ph) * budR * 0.9 * rr;
+        var w = bcw + Math.sin(ph) * Math.sin(th) * budR * 0.62 * rr;
+        var tone = 0.28 + 0.58 * bs + rnd(-0.08, 0.12);
+        if (bs > 0.92) tone += 0.16;
+        addLocal(basis, u, v, w, u * 0.06, 0.2, w * 0.06 + 0.6,
+                 Math.random() < 0.18 ? "magenta" : "purple",
+                 tone, 3.1, delay + 0.03, 0.1);
+      }
+    }
+  }
+
+  // Hypericum berries: a cluster of glossy round berries on short
+  // stems, tucked into the gaps for a jewel-like accent.
+  function berries(c, delay, cat) {
+    phaseSeed += 0.5;
+    for (var b = 0; b < 10; b++) {
+      var bx = c[0] + gauss() * 27, by = c[1] + gauss() * 22, bz = c[2] + gauss() * 27;
+      var stemN = countFor(9);
+      for (var i = 0; i < stemN; i++) {
+        var s = i / stemN;
+        add3(main, lerp(c[0], bx, s), lerp(c[1], by, s), lerp(c[2], bz, s),
+             0, -0.4, 0.9, "stem", 0.45, 2.0, delay, 0.05);
+      }
+      var rad = rnd(9.5, 13);
+      var bn = countFor(56);
+      for (var j = 0; j < bn; j++) {
+        var th = rnd(0, TAU), ph = Math.acos(rnd(-1, 1));
+        var nx = Math.sin(ph) * Math.cos(th);
+        var ny = Math.cos(ph);
+        var nz = Math.sin(ph) * Math.sin(th);
+        var rr = rad * (0.82 + 0.18 * Math.random());
+        add3(main, bx + nx * rr, by + ny * rr, bz + nz * rr,
+             nx, ny, nz, cat, 0.60 - 0.34 * ny + gauss() * 0.04,
+             3.3, delay + 0.03, 0.5);
+      }
+    }
+  }
+
+  // Eucalyptus sprig: round silvery-sage leaves along a curving
+  // stem, softening the edge of the bouquet.
+  function eucalyptus(c, dir, len, delay) {
+    phaseSeed += 0.55;
+    var basis = basisFromDir(c, dir);
+    var stemN = countFor(44);
+    for (var i = 0; i < stemN; i++) {
+      var s = i / stemN;
+      addLocal(basis, Math.sin(s * 2.2) * 9 * s, s * len, gauss() * 1.5,
+               0, 0, 1, "stem", 0.55, 2.3, delay, 0.05);
+    }
+    for (var k = 0; k < 7; k++) {
+      var ls = 0.16 + 0.84 * k / 6;
+      var side = k % 2 ? 1 : -1;
+      var leafR = 16 + 10 * Math.sin(ls * Math.PI);
+      var cu = side * leafR * 0.72 + Math.sin(ls * 2.2) * 9 * ls;
+      var cv = ls * len;
+      var cw = rnd(-3, 8);
+      var ln = countFor(125);
+      for (var j = 0; j < ln; j++) {
+        var th = rnd(0, TAU), rad = Math.sqrt(Math.random());
+        var tone = 0.32 + 0.40 * rad + gauss() * 0.035;
+        if (rad > 0.9) tone += 0.24;
+        addLocal(basis,
+                 cu + Math.cos(th) * rad * leafR,
+                 cv + Math.sin(th) * rad * leafR * 0.92,
+                 cw + (1 - rad * rad) * 5 - rad * 3,
+                 side * 0.35, -0.25, 1, "breath", tone, 3.4, delay + 0.03, 0.12);
+      }
+    }
+  }
+
+  // Leaf folded along its midrib, tip drooping.
+  function leaf(c, dir, len, wid, delay) {
+    phaseSeed += 0.7;
+    var basis = basisFromDir(c, dir);
+    var wFunc = function (s, uu) {
+      return -Math.abs(uu) * wid * 0.30
+             + Math.sin(s * Math.PI) * len * 0.05
+             - Math.pow(s, 3) * len * 0.16;
+    };
+    petal3(basis, Math.PI / 2, len, wid * 1.15, 0, wFunc,
+      function (s, uu, w) {
+        if (Math.abs(uu) < 0.055) return 0.95;               // centre vein
+        return 0.3 + 0.55 * s - 0.18 * Math.abs(uu) + w / len * 0.3 + gauss() * 0.04;
+      },
+      countFor(len * 5.2), "leaf", delay, 3.6, 0.14,
+      function (s) { return Math.sin(Math.PI * Math.pow(s, 0.72)); });
+    // diagonal side veins
+    for (var kv = 1; kv <= 6; kv++) {
+      var s0 = kv / 7;
+      [-1, 1].forEach(function (side) {
+        var vn = countFor(16);
+        for (var vi = 0; vi < vn; vi++) {
+          var t = vi / vn;
+          var s = s0 + t * 0.16;
+          addLocal(basis,
+                   -side * t * wid * 0.42 * (1 - s0 * 0.4),
+                   s * len,
+                   wFunc(s, side * 0.8) + 1.3,
+                   0, 0, 1, "leaf", 0.8, 2.1, delay + 0.04, 0.1);
+        }
+      });
+    }
+  }
+
+  function babysBreath(c, delay) {
+    phaseSeed += 0.4;
+    for (var b = 0; b < 7; b++) {
+      var th = rnd(0, TAU), ph = Math.acos(rnd(-1, 1)), rad = rnd(14, 36);
+      var ex = c[0] + rad * Math.sin(ph) * Math.cos(th);
+      var ey = c[1] + rad * Math.cos(ph) * 0.8;
+      var ez = c[2] + rad * Math.sin(ph) * Math.sin(th);
+      var stemN = countFor(14);
+      for (var i = 0; i < stemN; i++) {
+        var s = i / stemN;
+        add3(main, lerp(c[0], ex, s), lerp(c[1], ey, s), lerp(c[2], ez, s),
+             0, -0.4, 0.9, "stem", 0.55, 2.2, delay, 0.05);
+      }
+      var m = countFor(16);
+      for (var j = 0; j < m; j++) {
+        add3(main, ex + gauss() * 11, ey + gauss() * 11, ez + gauss() * 11,
+             gauss(), -0.6, gauss(), "breath", rnd(0.6, 1.05), 3.0, delay + 0.05, 0.12);
+      }
+    }
+  }
+
+  /* ---------- wrap: a real cone you can walk around ----------
+     The paper rises high enough to visibly wrap the bouquet:
+     its front edge tucks over the lowest roses, the back edge
+     climbs behind them, and pointed flaps (below) poke up
+     between the heads all the way around. */
+  function wrapTopY(theta) { return 505 + 72 * Math.cos(theta); } // front edge low, back high
+  function wrapRadius(v) { return 68 + 262 * Math.pow(1 - v, 1.30); }
+  function wrapFrontRadiusAtY(y) {
+    var v = clamp((y - wrapTopY(0)) / (888 - wrapTopY(0)), 0, 1);
+    return wrapRadius(v);
+  }
+
+  function paperWrap(delay) {
+    phaseSeed += 0.2;
+    var n = countFor(28000);
+    for (var i = 0; i < n; i++) {
+      var theta = rnd(0, TAU);
+      var v = Math.pow(Math.random(), 0.94);
+      var yTop = wrapTopY(theta);
+      var y = yTop + v * (888 - yTop);
+      var fold = Math.sin(theta * 14 + v * 2);
+      var R = wrapRadius(v) * (1 + 0.045 * fold);
+      var foldShade = 0.5 + 0.5 * Math.cos(theta * 14 + v * 2);
+      var tone = 0.34 + 0.52 * foldShade + (1 - v) * 0.1 + gauss() * 0.035;
+      if (v < 0.04) tone = 1.06;                        // pale folded rim
+      else if (v < 0.16) tone -= (0.16 - v) * 0.8;      // shadow under the flowers
+      // two layers of wrapping paper, cream and blush panels
+      // alternating around the cone so the wrap itself is coloured
+      var panel = Math.floor(theta / TAU * 14) % 2;
+      var tx = Math.cos(theta), tz = -Math.sin(theta);  // tangent around the cone
+      var fp = Math.cos(theta * 14 + v * 2) * 0.55;     // fold slope tilts the normal
+      add3(main, R * Math.sin(theta), y, R * Math.cos(theta),
+           Math.sin(theta) + tx * fp, -0.38, Math.cos(theta) + tz * fp,
+           panel ? "paperAlt" : "paper", tone, 4.5, delay, 0.05);
+    }
+    // inner lining just inside the rim, lighter, seen from above
+    var m = countFor(4500);
+    for (var j = 0; j < m; j++) {
+      var th2 = rnd(0, TAU);
+      var v2 = Math.random();
+      var y2 = wrapTopY(th2) + 5 + v2 * 150;
+      var R2 = wrapRadius(v2 * 0.22) - 9;
+      var fold2 = 0.5 + 0.5 * Math.cos(th2 * 16);
+      add3(main, R2 * Math.sin(th2), y2, R2 * Math.cos(th2),
+           -Math.sin(th2) * 0.7, -0.75, -Math.cos(th2) * 0.7,
+           "paper", 0.72 + fold2 * 0.32, 4.3, delay + 0.02, 0.05);
+    }
+  }
+
+  // Pointed wrapping-paper flaps rising between the rose heads,
+  // taller at the back, lower at the front, cream and blush
+  // alternating with a thin gold edge — the clearest sign the
+  // bouquet is wrapped, visible from every side as it turns.
+  function paperFlaps(delay) {
+    phaseSeed += 0.2;
+    var flaps = 11;
+    for (var k = 0; k < flaps; k++) {
+      (function (k) {
+        var thetaC = k / flaps * TAU + 0.18;
+        var backness = -Math.cos(thetaC);          // 1 at back, -1 at front
+        var tipY = 500 - 70 * backness;            // back 430, front 570
+        var baseY = 645;
+        var halfW = 0.30;                          // angular half-width
+        var cat = k % 2 ? "paperAlt" : "paper";
+        var n = countFor(1500);
+        for (var i = 0; i < n; i++) {
+          var s = Math.pow(Math.random(), 0.9);
+          var u = rnd(-1, 1);
+          var theta = thetaC + u * halfW * (1 - s * 0.92);
+          var y = lerp(baseY, tipY, s) + Math.abs(u) * 26 * s;
+          var R = lerp(280, 338, s) + (1 - Math.abs(u)) * 14 * Math.sin(s * Math.PI);
+          var tone = 0.36 + 0.46 * s - 0.16 * Math.abs(u) + gauss() * 0.035;
+          if (Math.abs(u) > 0.92 || s > 0.96) tone = 1.05;   // pale cut edge
+          var tx = Math.cos(theta), tz = -Math.sin(theta);
+          add3(main, R * Math.sin(theta), y, R * Math.cos(theta),
+               Math.sin(theta) - tx * u * 0.5, -0.3, Math.cos(theta) - tz * u * 0.5,
+               cat, tone, 4.4, delay, 0.06);
+        }
+        // gold edge line from each base corner up to the tip
+        [-1, 1].forEach(function (side) {
+          var m = countFor(190);
+          for (var j = 0; j < m; j++) {
+            var s2 = j / m;
+            var theta2 = thetaC + side * halfW * (1 - s2 * 0.92);
+            var y2 = lerp(baseY, tipY, s2) + 26 * s2;
+            var R2 = lerp(280, 338, s2) + 3;
+            add3(main, R2 * Math.sin(theta2), y2, R2 * Math.cos(theta2),
+                 Math.sin(theta2), -0.3, Math.cos(theta2),
+                 "sparkWarm", 0.85, 3.1, delay + 0.02, 0.25);
+          }
+        });
+      })(k);
+    }
+  }
+
+  // ribbon band tied around the waist of the wrap, all the way
+  // around, so the bouquet reads as tied from every angle
+  function ribbonBand(delay) {
+    phaseSeed += 0.3;
+    var cy = 742;
+    var n = countFor(5600);
+    for (var i = 0; i < n; i++) {
+      var theta = rnd(0, TAU);
+      var dy = rnd(-19, 19);
+      var y = cy + dy;
+      var yTop = wrapTopY(theta);
+      var v = clamp((y - yTop) / (888 - yTop), 0, 1);
+      var R = wrapRadius(v) * (1 + 0.045 * Math.sin(theta * 14 + v * 2)) + 7;
+      var tone = 0.30 + 0.55 * (1 - Math.abs(dy) / 19) + gauss() * 0.04;
+      add3(main, R * Math.sin(theta), y, R * Math.cos(theta),
+           Math.sin(theta), -0.2, Math.cos(theta),
+           "ribbon", tone, 4.2, delay, 0.3);
+    }
+  }
+
+  // pink paper skirt flaring out below the bow, like the video
+  function paperSkirt(delay) {
+    phaseSeed += 0.2;
+    var n = countFor(5200);
+    for (var i = 0; i < n; i++) {
+      var theta = rnd(0, TAU);
+      var y = rnd(815, 892);
+      var t = (y - 815) / 77;
+      var fold = Math.sin(theta * 14);
+      var R = lerp(72, 134, Math.pow(t, 0.75)) * (1 + 0.06 * fold);
+      var foldShade = 0.5 + 0.5 * Math.cos(theta * 14);
+      var tone = 0.4 + 0.5 * foldShade + gauss() * 0.035;
+      if (t > 0.94) tone = 1.05;
+      add3(main, R * Math.sin(theta), y, R * Math.cos(theta),
+           Math.sin(theta), 0.32, Math.cos(theta),
+           Math.floor(theta / TAU * 14) % 2 ? "paperAlt" : "paper",
+           tone, 4.5, delay, 0.05);
+    }
+  }
+
+  function ribbonBow(delay) {
+    phaseSeed += 0.6;
+    var cy = 742;
+    var cz = wrapFrontRadiusAtY(cy) + 8;
+    var basis = basisFromNormal([0, cy, cz], [0, 0, 1]);
+    // tails hugging the cone as they hang
+    [-1, 1].forEach(function (side) {
+      var n = countFor(650), placed = 0, guard = 0;
+      while (placed < n && guard++ < n * 40) {
+        var s = Math.random();
+        var wHalf = lerp(30, 17, s);
+        var off = rnd(-wHalf, wHalf);
+        if (s > 0.9 && Math.abs(off) < (s - 0.9) * 150) continue; // V notch
+        var v = 14 + s * 98;
+        var w = wrapFrontRadiusAtY(cy + v) + 9 - cz + (1 - Math.abs(off) / wHalf) * 7;
+        var tone = 0.34 + 0.52 * (1 - Math.abs(off) / wHalf) + gauss() * 0.05;
+        addLocal(basis, side * (16 + s * 52) + off * 0.82, v, w,
+                 0, 0.25, 1, "ribbon", tone, 3.8, delay, 0.3);
+        placed++;
+      }
+    });
+    // loops, cupped toward the viewer
+    [-1, 1].forEach(function (side) {
+      var ang = side < 0 ? Math.PI + 0.38 : -0.38;
+      petal3(basis, ang, 126, 88, 6,
+        function (s, uu) { return Math.sin(s * Math.PI) * 27 + uu * uu * 11 - s * s * 9; },
+        function (s, uu, w) { return 0.16 + 0.62 * s - 0.2 * Math.abs(uu) + w * 0.006; },
+        countFor(1050), "ribbon", delay, 3.8, 0.32,
+        function (s) { return Math.sin(Math.PI * (0.1 + 0.78 * s)); });
+      petal3(basis, ang, 86, 52, 6,
+        function (s, uu) { return 12 + Math.sin(s * Math.PI) * 20 + uu * uu * 7; },
+        function (s, uu, w) { return 0.52 + 0.45 * s + w * 0.004; },
+        countFor(420), "ribbon", delay + 0.03, 3.6, 0.34,
+        function (s) { return Math.sin(Math.PI * (0.1 + 0.78 * s)); });
+    });
+    // knot
+    var kn = countFor(360);
+    for (var i = 0; i < kn; i++) {
+      var th = rnd(0, TAU), ph = Math.acos(rnd(-1, 1)), rad = Math.cbrt(Math.random());
+      var u = Math.sin(ph) * Math.cos(th) * 27 * rad;
+      var v = Math.cos(ph) * 21 * rad;
+      var w = Math.sin(ph) * Math.sin(th) * 16 * rad + 8;
+      addLocal(basis, u, v, w, u / 27, v / 21, (w - 8) / 16 + 0.4,
+               "ribbon", 0.5 + (1 - rad) * 0.5, 3.8, delay + 0.05, 0.32);
+    }
+  }
+
+  /* ---------- compose the bouquet in 3D ----------
+     Assembly order like the video: the wrap gathers FIRST (pink paper
+     cone, skirt and white bow), then leaves, roses and lilies form on
+     top of it all the way around. */
+  paperWrap(0.0);
+  paperFlaps(0.03);
+  paperSkirt(0.05);
+  ribbonBand(0.07);
+  ribbonBow(0.09);
+
+  var DOME = [0, 478, 0];
+  function domePos(phiDeg, rho, y) {
+    var phi = phiDeg * Math.PI / 180;
+    return [rho * Math.sin(phi), y, rho * Math.cos(phi)];
+  }
+  function domeNormal(pos) {
+    return [pos[0] - DOME[0], pos[1] - DOME[1] - 165, pos[2] - DOME[2]];
+  }
+
+  // dark green leaves all around the dome edge and between the flowers
+  var leafPhi;
+  for (leafPhi = 0; leafPhi < 360; leafPhi += 24) {
+    var lp = domePos(leafPhi + 9, 288, 515);
+    var lphi = (leafPhi + 9) * Math.PI / 180;
+    leaf(lp, [Math.sin(lphi) * 0.74, 0.62, Math.cos(lphi) * 0.74], 105, 60, 0.44);
+  }
+  for (leafPhi = 12; leafPhi < 360; leafPhi += 36) {
+    var up2 = domePos(leafPhi, 248, 400);
+    var uphi = leafPhi * Math.PI / 180;
+    leaf(up2, [Math.sin(uphi) * 0.82, -0.2, Math.cos(uphi) * 0.82], 108, 56, 0.46);
+  }
+
+  // A varied florist's bouquet: rolled crimson jouri roses are
+  // still the heart and the largest single flower, but every ring
+  // mixes in lilies, tulips, carnations, gerberas, peonies,
+  // hydrangeas and anemones in full colour, so a different flower
+  // greets you from every angle as it turns.
+  function placeFlower(type, phi, rho, y, r, cat, delay) {
+    var pos = domePos(phi, rho, y);
+    var n = domeNormal(pos);
+    var rot = rnd(0, TAU);
+    if (type === "rose") {
+      var isRed = cat === "jouri" || cat === "jouriLight" || cat === "red";
+      rose(pos, n, isRed ? r : r * 0.96, cat, delay);
+    } else if (type === "lily") lily(pos, n, r * 0.94, cat, delay, rot);
+    else if (type === "tulip") tulip(pos, n, r * 1.10, cat, delay, rot);
+    else if (type === "gerbera") gerbera(pos, n, r * 0.94, cat, delay, rot);
+    else if (type === "carnation") carnation(pos, n, r * 1.04, cat, delay, rot);
+    else if (type === "peony") peony(pos, n, r, cat, delay, rot);
+    else if (type === "hydrangea") hydrangea(pos, n, r * 1.06, cat, delay, rot);
+    else if (type === "anemone") anemone(pos, n, r, cat, delay, rot);
+  }
+
+  // the big crimson jouri heart of the bouquet
+  placeFlower("rose", 0, 0, 252, 94, "jouri", 0.50);
+
+  // upper ring
+  [[0, "lily", "pink"], [51, "rose", "jouri"], [103, "tulip", "orange"],
+   [154, "peony", "pink"], [-154, "rose", "jouriLight"],
+   [-103, "hydrangea", "purple"], [-51, "gerbera", "yellow"]].forEach(function (f, i) {
+    placeFlower(f[1], f[0], 178, 308 + (i % 2) * 18, 84, f[2], 0.48 + i * 0.02);
+  });
+  // middle ring
+  [[18, "rose", "jouri"], [54, "carnation", "magenta"], [90, "anemone", "white"],
+   [126, "rose", "jouri"], [162, "tulip", "purple"], [-162, "lily", "white"],
+   [-126, "peony", "coral"], [-90, "gerbera", "orange"],
+   [-54, "rose", "jouriLight"], [-18, "hydrangea", "blue"]].forEach(function (f, i) {
+    placeFlower(f[1], f[0], 272, 434 + (i % 2) * 22, 82, f[2], 0.56 + i * 0.018);
+  });
+  // lower ring resting in the wrap, paper flaps poking up between them
+  [[0, "rose", "jouriLight"], [36, "tulip", "yellow"], [72, "peony", "pink"],
+   [108, "rose", "jouri"], [144, "carnation", "cream"], [180, "rose", "jouri"],
+   [-144, "gerbera", "magenta"], [-108, "anemone", "purple"],
+   [-72, "carnation", "coral"], [-36, "lily", "magenta"]].forEach(function (f, i) {
+    placeFlower(f[1], f[0], 305, 542 + (i % 2) * 18, 78, f[2], 0.66 + i * 0.016);
+  });
+  // small buds and clusters tucked near the top
+  [[30, "rose", "red"], [90, "tulip", "magenta"], [150, "rose", "pink"],
+   [-150, "hydrangea", "blue"], [-90, "rose", "jouriLight"],
+   [-30, "anemone", "pink"]].forEach(function (f, i) {
+    placeFlower(f[1], f[0], 122, 272, 50, f[2], 0.60 + i * 0.02);
+  });
+
+  // filler variety between the heads: eucalyptus softening the
+  // edge, lavender spikes for height, glossy berries, baby's breath
+  [30, 90, 150, -30, -90, -150].forEach(function (phi) {
+    var p = phi * Math.PI / 180;
+    eucalyptus(domePos(phi, 252, 452),
+               [Math.sin(p) * 0.88, 0.38, Math.cos(p) * 0.88], 112, 0.68);
+  });
+  [22, 67, 112, 157, -22, -67, -112, -157].forEach(function (phi) {
+    var p = phi * Math.PI / 180;
+    lavender(domePos(phi, 225, 445),
+             [Math.sin(p) * 0.52, -1, Math.cos(p) * 0.52], 150, 0.70);
+  });
+  [42, 102, 162, -42, -102, -162].forEach(function (phi, i) {
+    berries(domePos(phi, 288, 462), 0.72, i % 2 ? "coral" : "red");
+  });
+  [0, 60, 120, 180, -60, -120].forEach(function (phi) {
+    babysBreath(domePos(phi, 282, 408), 0.75);
+  });
+
+  /* ---------- colouring ---------- */
+  var currentPalette = "jouri";
+  function toneColor(stops, tone) {
+    if (tone < 0.5) return mixRgb(stops[0], stops[1], tone * 2);
+    if (tone < 0.88) return mixRgb(stops[1], stops[2], (tone - 0.5) / 0.38);
+    return mixRgb(stops[2], stops[3], clamp((tone - 0.88) / 0.27, 0, 1));
+  }
+  var allSets = [main];
+  function recolor() {
+    var palNow = PALETTES[currentPalette];
+    var cache = {};
+    allSets.forEach(function (set) {
+      if (!set.colorData) set.colorData = new Float32Array(set.count * 3);
+      for (var i = 0; i < set.count; i++) {
+        var bucket = Math.round(set.tones[i] * 28);
+        var key = set.cats[i] + "|" + bucket;
+        var col = cache[key];
+        if (!col) col = cache[key] = toneColor(palNow[set.cats[i]], bucket / 28);
+        set.colorData[i * 3] = col[0];
+        set.colorData[i * 3 + 1] = col[1];
+        set.colorData[i * 3 + 2] = col[2];
+      }
+      if (set.gl && set.colorBuf) {
+        set.gl.bindBuffer(set.gl.ARRAY_BUFFER, set.colorBuf);
+        set.gl.bufferData(set.gl.ARRAY_BUFFER, set.colorData, set.gl.DYNAMIC_DRAW);
+      }
+    });
+  }
+  recolor();
+
+  /* ---------- state ---------- */
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var formation = reduced ? 1 : 0;
+  var formationTarget = 1;
+  var rotY = -0.35, tilt = 0.17;
+  var autoRotate = !reduced;
+  var dragVel = 0, dragging = false, lastInteract = -1e9;
+
+  /* ---------- WebGL ---------- */
+  var cv = document.getElementById("cv");
+  var gl = cv.getContext("webgl", { alpha: true, antialias: true, depth: true,
+                                    premultipliedAlpha: false })
+        || cv.getContext("experimental-webgl");
+  if (!gl) {
+    document.getElementById("nogl").style.display = "block";
+    return;
+  }
+
+  var VERT = [
+    "attribute vec3 aPos;",
+    "attribute vec3 aScatter;",
+    "attribute vec3 aNormal;",
+    "attribute vec3 aColor;",
+    "attribute vec4 aMisc;",   // size, delay, phase, swirl
+    "attribute float aSpec;",
+    "uniform float uFormation, uTime, uRot, uTilt, uScale, uSizeScale, uFocusY, uFade, uSway;",
+    "uniform vec2 uCenter, uViewport;",
+    "varying vec3 vColor;",
+    "varying float vSpec, vLight, vFade;",
+    "void main() {",
+    "  float delay = aMisc.y;",
+    "  float local = delay < 0.0 ? 1.0 : clamp((uFormation * 1.38 - delay * 1.02) / 0.44, 0.0, 1.0);",
+    "  float e = local * local * local * (local * (local * 6.0 - 15.0) + 10.0);",
+    "  vec3 p = mix(aScatter, aPos, e);",
+    "  float sa = (1.0 - e) * aMisc.w;",
+    "  float cs = cos(sa), sn = sin(sa);",
+    "  p.xz = mat2(cs, -sn, sn, cs) * p.xz;",
+    "  p.x += sin(uTime * 0.85 + aMisc.z + p.y * 0.008) * 1.7 * e * uSway;",
+    "  p.y += cos(uTime * 0.7 + aMisc.z) * 0.95 * e * uSway;",
+    "  float cr = cos(uRot), sr = sin(uRot);",
+    "  vec3 q = vec3(p.x * cr + p.z * sr, p.y, -p.x * sr + p.z * cr);",
+    "  vec3 n = vec3(aNormal.x * cr + aNormal.z * sr, aNormal.y, -aNormal.x * sr + aNormal.z * cr);",
+    "  float ct = cos(uTilt), st = sin(uTilt);",
+    "  q = vec3(q.x, q.y * ct + q.z * st, -q.y * st + q.z * ct);",
+    "  n = vec3(n.x, n.y * ct + n.z * st, -n.y * st + n.z * ct);",
+    "  float persp = 1500.0 / (1500.0 - q.z);",
+    "  vec2 screen = uCenter + vec2(q.x, q.y - uFocusY) * uScale * persp;",
+    "  gl_Position = vec4(screen / uViewport * 2.0 - 1.0, clamp(-q.z / 950.0, -0.92, 0.92), 1.0);",
+    "  gl_Position.y *= -1.0;",
+    "  gl_PointSize = clamp(aMisc.x * uSizeScale * persp * (0.35 + 0.65 * e), 1.0, 72.0);",
+    "  vec3 L = normalize(vec3(0.45, -0.6, 0.72));",
+    "  float diff = pow(clamp((dot(n, L) + 0.65) / 1.65, 0.0, 1.0), 1.35);",
+    "  float fill = clamp(dot(n, normalize(vec3(-0.7, 0.15, 0.45))), 0.0, 1.0) * 0.16;",
+    "  vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));",
+    "  vLight = 0.64 + 0.56 * diff + fill;",
+    "  vSpec = delay < 0.0 ? 0.0 : pow(clamp(dot(n, H), 0.0, 1.0), 30.0) * aSpec;",
+    "  vFade = (0.4 + 0.6 * e) * uFade;",
+    "  if (delay < 0.0) vFade *= 0.55 + 0.45 * sin(uTime * (1.2 + aSpec * 2.2) + aMisc.z);",
+    "  vColor = aColor;",
+    "}"
+  ].join("\n");
+  var FRAG = [
+    "precision mediump float;",
+    "varying vec3 vColor;",
+    "varying float vSpec, vLight, vFade;",
+    "void main() {",
+    "  vec2 c = gl_PointCoord * 2.0 - 1.0;",
+    "  float d2 = dot(c, c);",
+    "  if (d2 > 1.0) discard;",
+    "  float nz = sqrt(1.0 - d2);",
+    "  vec3 n = vec3(c.x, c.y, nz);",
+    "  float bead = 0.86 + 0.24 * clamp(dot(n, normalize(vec3(0.4, -0.55, 0.74))), 0.0, 1.0);",
+    "  vec3 col = vColor * vLight * bead + vSpec * vec3(1.0, 0.97, 0.92);",
+    "  col *= (0.92 + 0.08 * nz) * vFade;",
+    "  gl_FragColor = vec4(col, 1.0);",
+    "}"
+  ].join("\n");
+
+  function compile(type, src) {
+    var sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    return sh;
+  }
+  var prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  var loc = {};
+  ["aPos", "aScatter", "aNormal", "aColor", "aMisc", "aSpec"].forEach(function (name) {
+    loc[name] = gl.getAttribLocation(prog, name);
+  });
+  ["uFormation", "uTime", "uRot", "uTilt", "uScale", "uSizeScale",
+   "uFocusY", "uFade", "uSway", "uCenter", "uViewport"].forEach(function (name) {
+    loc[name] = gl.getUniformLocation(prog, name);
+  });
+
+  function makeBuf(data, dynamic) {
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, data, dynamic ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+    return buf;
+  }
+  allSets.forEach(function (set) {
+    set.gl = gl;
+    set.posData = new Float32Array(set.pos);
+    set.posBuf = makeBuf(set.posData, false);
+    set.scatBuf = makeBuf(new Float32Array(set.scat), false);
+    set.nrmBuf = makeBuf(new Float32Array(set.nrm), false);
+    set.miscBuf = makeBuf(new Float32Array(set.misc), false);
+    set.specBuf = makeBuf(new Float32Array(set.spec), false);
+    set.colorBuf = makeBuf(set.colorData, true);
+    set.pos = set.scat = set.nrm = set.misc = set.spec = null; // free the JS arrays
+  });
+
+  function bindAttrib(name, buf, size) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.enableVertexAttribArray(loc[name]);
+    gl.vertexAttribPointer(loc[name], size, gl.FLOAT, false, 0, 0);
+  }
+  function drawSet(set, o) {
+    bindAttrib("aPos", set.posBuf, 3);
+    bindAttrib("aScatter", set.scatBuf, 3);
+    bindAttrib("aNormal", set.nrmBuf, 3);
+    bindAttrib("aColor", set.colorBuf, 3);
+    bindAttrib("aMisc", set.miscBuf, 4);
+    bindAttrib("aSpec", set.specBuf, 1);
+    gl.uniform1f(loc.uFormation, o.formation);
+    gl.uniform1f(loc.uRot, o.rot);
+    gl.uniform1f(loc.uScale, o.scale);
+    gl.uniform1f(loc.uSizeScale, o.sizeScale);
+    gl.uniform1f(loc.uFocusY, o.focusY);
+    gl.uniform1f(loc.uFade, o.fade);
+    gl.drawArrays(gl.POINTS, 0, set.count);
+  }
+
+  /* ---------- canvas size / camera ---------- */
+  var W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    gl.viewport(0, 0, cv.width, cv.height);
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  /* ---------- drag to spin ---------- */
+  var dragX = 0, dragY = 0;
+  cv.addEventListener("pointerdown", function (e) {
+    dragging = true;
+    dragX = e.clientX; dragY = e.clientY;
+    dragVel = 0;
+    lastInteract = performance.now();
+    cv.classList.add("dragging");
+    if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (!dragging) return;
+    var dx = e.clientX - dragX, dy = e.clientY - dragY;
+    dragX = e.clientX; dragY = e.clientY;
+    rotY += dx * 0.009;
+    tilt = clamp(tilt + dy * 0.0035, -0.08, 0.62);
+    dragVel = dragVel * 0.6 + dx * 0.009 * 0.4;
+    lastInteract = performance.now();
+  });
+  function endDrag() {
+    dragging = false;
+    lastInteract = performance.now();
+    cv.classList.remove("dragging");
+  }
+  cv.addEventListener("pointerup", endDrag);
+  cv.addEventListener("pointercancel", endDrag);
+  /* ---------- frame loop ---------- */
+  var last = performance.now();
+  var t0 = last;
+  function frame(now) {
+    var dt = Math.min((now - last) / 1000, 0.5);
+    last = now;
+    var time = (now - t0) / 1000;
+
+    // gathering is slow and gentle (~16s): the wrap forms first, then
+    // the jouri roses and the other flowers open one by one
+    var speed = formationTarget > formation ? dt / 16 : dt / 3.4;
+    if (formation < formationTarget) formation = Math.min(formationTarget, formation + speed);
+    else if (formation > formationTarget) formation = Math.max(formationTarget, formation - speed);
+    // turntable: gentle auto-spin, drag inertia, resumes after a pause
+    if (!dragging) {
+      rotY += dragVel;
+      dragVel *= Math.pow(0.06, dt); // inertia dies out in about a second
+      if (autoRotate && now - lastInteract > 2600) {
+        rotY += dt * 0.22 * (0.3 + 0.7 * formation);
+      }
+    }
+
+    var small = W < 760;
+    var availH = H - (small ? 148 : 104);
+    var baseScale = Math.min(W / 860, availH / 900);
+    var scale = baseScale;
+    var focusY = 0;
+    var centreX = W / 2;
+    var centreY = availH / 2 + 6;
+
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LESS);
+    gl.uniform1f(loc.uTime, time);
+    gl.uniform1f(loc.uTilt, tilt);
+    gl.uniform1f(loc.uSway, reduced ? 0 : 1);
+    gl.uniform2f(loc.uCenter, centreX * DPR, centreY * DPR);
+    gl.uniform2f(loc.uViewport, cv.width, cv.height);
+
+    drawSet(main, { formation: formation, rot: rotY, scale: scale * DPR,
+                    sizeScale: scale * DPR * 1.6, focusY: focusY, fade: 1 });
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* ---------- controls: replay + colour palettes only ---------- */
+  document.getElementById("replayBtn").addEventListener("click", function () {
+    formation = 0;
+    formationTarget = 1;
+  });
+
+  var paletteBtns = document.querySelectorAll(".palette");
+  paletteBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      currentPalette = btn.getAttribute("data-palette");
+      paletteBtns.forEach(function (b) {
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      recolor();
+    });
+  });
+})();
+</script>
+</body>
+</html>
